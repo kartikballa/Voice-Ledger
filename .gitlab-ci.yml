@@ -59,7 +59,7 @@ mypy:
 bandit:
   stage: security
   script:
-    - uv run bandit -r . -x ./tests,./models,./samples
+    - uv run bandit -r . -x .cache,.venv,./tests,./models,./samples
   allow_failure: false
 
 # ── Check 6: Safety dependency vulnerability scan ──────────────────────────────
