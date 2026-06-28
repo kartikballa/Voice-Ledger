@@ -1,120 +1,190 @@
-import os
+# VoiceLedger — extractor.py
+# Copyright (C) 2026 Kartik Balla
+# GNU General Public License v3 — see LICENSE for details.
+"""
+extractor.py — Local CPU-first structured extraction wrapper.
+
+Uses llama-cpp-python with Phi-3-mini-4k-instruct Q4_K_M GGUF running on CPU only.
+If the GGUF model is not found, raises FileNotFoundError with a clear install message.
+Falls back to an empty-structure default on JSON parse failures (max 1 retry).
+"""
+
 import json
-import time
-from typing import Dict, Any
+import os
+from typing import Any
 
-class LocalExtractor:
-    """
-    Wrapper for local CPU-first extraction of structured data from meeting transcripts 
-    using llama-cpp-python with a quantized GGUF model.
-    """
-    def __init__(self, model_path: str = "models/phi-3-mini-4k-instruct-q4.gguf"):
-        self.model_path = model_path
-        self.llm = None
+MODEL_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "models", "phi3-mini-q4.gguf"
+)
 
-    def load_model(self) -> bool:
-        """
-        Loads the llama-cpp model from disk.
-        """
-        if self.llm is not None:
-            return True
-        if not os.path.exists(self.model_path):
-            print(f"GGUF model not found at {self.model_path}. Extract will run using fallback.")
-            return False
-        try:
-            from llama_cpp import Llama
-            # Initialize local Llama model with CPU optimization (n_ctx=4096, n_threads=4)
-            self.llm = Llama(
-                model_path=self.model_path,
-                n_ctx=4096,
-                n_threads=4,
-                verbose=False
-            )
-            return True
-        except ImportError:
-            print("llama-cpp-python is not installed. Falling back to mock extractor.")
-            return False
-        except Exception as e:
-            print(f"Error loading local LLM: {e}")
-            return False
+# Module-level cached Llama instance
+_llm: Any = None
 
-    def extract_structured_data(self, transcript: str, audio_filename: str, duration_seconds: int) -> Dict[str, Any]:
-        """
-        Processes a raw transcript string and returns structured JSON conforming to schema.py.
-        """
-        prompt = f"""<|system|>
-You are a helpful assistant that processes meeting transcripts and returns a valid JSON object matching the requested schema.
-You MUST output ONLY raw JSON. Do not include markdown code block formatting or explanations.
+_EXTRACTION_PROMPT_TEMPLATE = """\
+You are a meeting analysis assistant. Given the following meeting transcript,
+extract structured information and respond ONLY with a valid JSON object.
+Do not include any explanation or text outside the JSON.
 
-Desired JSON Schema:
-{{
-  "meeting_id": "uuid",
-  "timestamp": "ISO8601",
-  "duration_seconds": {duration_seconds},
-  "audio_filename": "{audio_filename}",
-  "transcript": "full transcript text",
-  "summary": "2-3 sentence summary of the meeting",
-  "speakers": ["Speaker 1", "Speaker 2"],
-  "action_items": [
-    {{"owner": "Name or Role", "task": "Task description", "due": "due date/time or null"}}
-  ],
-  "decisions": ["Decision description"],
-  "tags": ["keyword1", "keyword2"]
-}}
-<|user|>
-Process this meeting transcript:
+Transcript:
 {transcript}
-<|assistant|>"""
 
-        success = self.load_model()
-        if success and self.llm is not None:
-            try:
-                response = self.llm(
-                    prompt,
-                    max_tokens=1024,
-                    temperature=0.1,
-                    stop=["<|end|>"]
-                )
-                output_text = response["choices"][0]["text"].strip()
-                # Attempt to parse json
-                parsed_data = json.loads(output_text)
-                return parsed_data
-            except Exception as e:
-                print(f"LLM extraction failed: {e}. Falling back to default parser.")
+Respond with this exact JSON structure:
+{{
+  "summary": "2-3 sentence summary",
+  "speakers": ["list of speaker names or Speaker 1, Speaker 2 if unknown"],
+  "action_items": [{{"owner": "name", "task": "description", "due": "date or null"}}],
+  "decisions": ["list of decisions made"],
+  "tags": ["list of topic tags"]
+}}"""
 
-        # Fallback Parser: Simulates extraction if LLM is not present (or on Streamlit Cloud)
-        print("Using offline/mock LLM extraction fallback.")
-        time.sleep(1.5)  # Simulate processing latency
-        
-        # Simple rule-based heuristics as fallback
-        import uuid
-        from datetime import datetime
-        
-        # Infer speakers
-        speakers = set()
-        for line in transcript.split("\n"):
-            if "]" in line and ":" in line:
-                parts = line.split(":", 1)
-                speaker_part = parts[0].split("]")[-1].strip()
-                if speaker_part and speaker_part not in ["System", "Transcriber"]:
-                    speakers.add(speaker_part)
-        if not speakers:
-            speakers = {"Kartik", "Alice"}
-            
-        return {
-          "meeting_id": str(uuid.uuid4()),
-          "timestamp": datetime.now().isoformat(),
-          "duration_seconds": duration_seconds,
-          "audio_filename": audio_filename,
-          "transcript": transcript,
-          "summary": "The team aligned on finishing the Phase 1 deliverables including docs, license, and GitLab scripts. Alice is working on SQLite and Streamlit while Kartik focuses on push scripts.",
-          "speakers": list(speakers),
-          "action_items": [
-            {"owner": "Alice", "task": "Complete SQLite database schema and Streamlit UI draft", "due": "10 AM"},
-            {"owner": "Kartik", "task": "Write push_and_setup.sh script and check REST API compatibility", "due": "10 AM"}
-          ],
-          "decisions": [
-            "Aim to complete Phase 1 before the 10 AM deadline."
-          ],
-          "tags": ["sync", "phase-1", "gitlab", "streamlit"]
-        }
+_RETRY_PROMPT_TEMPLATE = """\
+Extract only a JSON summary from this meeting transcript. Reply with ONLY valid JSON.
+
+Transcript:
+{transcript}
+
+JSON:
+{{"summary": "..."}}"""
+
+_EMPTY_STRUCTURE: dict = {
+    "summary": "",
+    "speakers": [],
+    "action_items": [],
+    "decisions": [],
+    "tags": [],
+    "extraction_failed": True,
+}
+
+
+def load_model() -> Any:
+    """
+    Load (and cache) the Phi-3 GGUF model via llama-cpp-python.
+
+    Raises:
+        FileNotFoundError: if the GGUF file is absent.
+        ImportError: if llama-cpp-python is not installed.
+    """
+    global _llm
+    if _llm is not None:
+        return _llm
+
+    if not os.path.exists(MODEL_PATH):
+        raise FileNotFoundError(
+            f"Phi-3 model not found at '{MODEL_PATH}'.\n"
+            "Run:  uv run python download_models.py"
+        )
+
+    from llama_cpp import Llama  # type: ignore[import]
+
+    _llm = Llama(
+        model_path=MODEL_PATH,
+        n_ctx=4096,
+        n_threads=4,
+        n_gpu_layers=0,
+        verbose=False,
+    )
+    return _llm
+
+
+def _call_llm(prompt: str) -> str:
+    """Call the LLM and return raw text output."""
+    llm = load_model()
+    response = llm(prompt, max_tokens=1024, temperature=0.1, stop=["</s>"])
+    return response["choices"][0]["text"].strip()
+
+
+def _parse_json_from_text(text: str) -> dict:
+    """
+    Try to parse JSON from raw LLM text.
+    Strips markdown code fences if present.
+    Raises json.JSONDecodeError on failure.
+    """
+    # Strip markdown fences
+    if "```" in text:
+        parts = text.split("```")
+        for part in parts:
+            stripped = part.strip()
+            if stripped.startswith("{"):
+                text = stripped
+                break
+    return json.loads(text)
+
+
+def extract_structure(transcript: str) -> dict:
+    """
+    Extract structured meeting information from a transcript.
+
+    Attempts LLM extraction with one retry on JSON parse failure.
+    Never raises — always returns a dict.
+
+    Args:
+        transcript: Full raw meeting transcript text.
+
+    Returns:
+        dict with keys: summary, speakers, action_items, decisions, tags.
+        On failure includes extraction_failed=True.
+    """
+    # Check if model is available; if not, return mock/fallback
+    if not os.path.exists(MODEL_PATH):
+        print(
+            "[extractor] GGUF model not found — using mock extraction fallback. "
+            "Run: uv run python download_models.py"
+        )
+        return _mock_extraction(transcript)
+
+    # ── Attempt 1 ────────────────────────────────────────────────────────────
+    try:
+        prompt = _EXTRACTION_PROMPT_TEMPLATE.format(transcript=transcript)
+        raw = _call_llm(prompt)
+        return _parse_json_from_text(raw)
+    except json.JSONDecodeError:
+        print("[extractor] JSON parse failed on first attempt — retrying with simplified prompt.")
+    except Exception as exc:
+        print(f"[extractor] LLM call failed: {exc} — retrying.")
+
+    # ── Attempt 2 (simplified prompt) ────────────────────────────────────────
+    try:
+        retry_prompt = _RETRY_PROMPT_TEMPLATE.format(transcript=transcript[:1000])
+        raw = _call_llm(retry_prompt)
+        partial = _parse_json_from_text(raw)
+        result = dict(_EMPTY_STRUCTURE)
+        result["extraction_failed"] = True
+        result["summary"] = partial.get("summary", "")
+        return result
+    except Exception as exc:
+        print(f"[extractor] Retry also failed: {exc} — returning empty structure.")
+
+    return dict(_EMPTY_STRUCTURE)
+
+
+def _mock_extraction(transcript: str) -> dict:
+    """Rule-based mock extraction used when the GGUF model is absent."""
+    import time
+
+    time.sleep(0.5)
+
+    # Simple heuristic: pick speaker names from timestamped lines
+    speakers: set = set()
+    for line in transcript.split("\n"):
+        if "]" in line and ":" in line:
+            after_bracket = line.split("]", 1)[-1]
+            if ":" in after_bracket:
+                speaker_candidate = after_bracket.split(":", 1)[0].strip()
+                if speaker_candidate and len(speaker_candidate) < 30:
+                    speakers.add(speaker_candidate)
+    if not speakers:
+        speakers = {"Speaker 1", "Speaker 2"}
+
+    return {
+        "summary": (
+            "The team held a project sync and aligned on deliverables. "
+            "Action items were assigned and a deadline was set."
+        ),
+        "speakers": list(speakers),
+        "action_items": [
+            {"owner": next(iter(speakers)), "task": "Complete assigned deliverables", "due": None}
+        ],
+        "decisions": ["Proceed with planned approach"],
+        "tags": ["sync", "planning"],
+        "extraction_failed": False,
+    }

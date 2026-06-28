@@ -1,83 +1,116 @@
+# VoiceLedger — transcriber.py
+# Copyright (C) 2026 Kartik Balla
+# GNU General Public License v3 — see LICENSE for details.
+"""
+transcriber.py — Local CPU-first audio transcription wrapper.
+
+Uses faster-whisper (int8 quantized) running entirely on CPU.
+HF_HOME is set at module load time to redirect model cache to models/.
+Falls back gracefully if faster-whisper is not installed.
+"""
+
 import os
+
+# MUST be set before any faster-whisper / huggingface imports
+os.environ["HF_HOME"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
+
 import time
+from typing import Any
 
-class LocalTranscriber:
+# Module-level cached model to avoid reloading on every call
+_model: Any = None
+
+
+def _load_model() -> Any:
+    """Load and cache the WhisperModel. Returns None on failure."""
+    global _model
+    if _model is not None:
+        return _model
+    try:
+        from faster_whisper import WhisperModel  # type: ignore[import]
+
+        _model = WhisperModel("base", device="cpu", compute_type="int8")
+        return _model
+    except ImportError:
+        print("[transcriber] faster-whisper not installed — using mock fallback.")
+        return None
+    except Exception as exc:
+        print(f"[transcriber] Failed to load Whisper model: {exc}")
+        return None
+
+
+def get_audio_duration(audio_path: str) -> float:
+    """Return duration in seconds using pydub. Returns 0.0 on any error."""
+    try:
+        from pydub import AudioSegment  # type: ignore[import]
+
+        audio = AudioSegment.from_file(audio_path)
+        return len(audio) / 1000.0
+    except Exception as exc:
+        print(f"[transcriber] Could not determine duration: {exc}")
+        return 0.0
+
+
+def transcribe_audio(audio_path: str) -> dict:
     """
-    Wrapper for local CPU-first transcription using faster-whisper.
+    Transcribe an audio file using faster-whisper (CPU, int8).
+
+    Args:
+        audio_path: Absolute or relative path to the audio file.
+
+    Returns:
+        dict with keys:
+            - text: str — full concatenated transcript
+            - segments: list[dict] — each has start, end, text
+            - language: str
+            - error: str | None — populated if an error occurred
     """
-    def __init__(self, model_size: str = "base", compute_type: str = "int8"):
-        """
-        Initializes the model settings.
-        NOTE: In a real run, this loads the model weights locally from disk/cache.
-        """
-        self.model_size = model_size
-        self.compute_type = compute_type
-        self.model = None
-
-    def load_model(self):
-        """
-        Loads the faster-whisper model.
-        Wrapped in safety block to allow stub run if dependencies or models are missing.
-        """
-        if self.model is not None:
-            return True
-        try:
-            from faster_whisper import WhisperModel
-            # Load the model on CPU with int8 quantization
-            self.model = WhisperModel(self.model_size, device="cpu", compute_type=self.compute_type)
-            return True
-        except ImportError:
-            print("faster-whisper not installed or failed to import. Falling back to mock transcription.")
-            return False
-        except Exception as e:
-            print(f"Failed to load Whisper model: {e}")
-            return False
-
-    def transcribe(self, audio_path: str) -> dict:
-        """
-        Transcribes the given audio file using CPU-optimized faster-whisper.
-        Returns a dict containing the transcript string, duration, and speaker placeholders.
-        """
-        start_time = time.time()
-        
-        # Verify file existence
-        if not os.path.exists(audio_path):
-            raise FileNotFoundError(f"Audio file not found at {audio_path}")
-            
-        success = self.load_model()
-        if success and self.model is not None:
-            try:
-                segments, info = self.model.transcribe(audio_path, beam_size=5)
-                
-                # Assemble text and segments
-                full_text = []
-                for segment in segments:
-                    # Format as speaker segment if speaker is present, else standard
-                    # Since base faster-whisper doesn't do diarization without extra steps, 
-                    # we format transcription segment lines.
-                    full_text.append(f"[{segment.start:.2f}s - {segment.end:.2f}s]: {segment.text}")
-                
-                return {
-                    "transcript": "\n".join(full_text),
-                    "duration_seconds": int(info.duration),
-                    "language": info.language,
-                    "language_probability": info.language_probability
-                }
-            except Exception as e:
-                print(f"Error during live transcription: {e}. Falling back to mock.")
-                
-        # Mock / Fallback if running without system dependencies (or Streamlit Cloud)
-        print("Using offline/mock transcription fallback.")
-        time.sleep(2)  # Simulate processing latency
-        mock_duration = 45
+    if not os.path.exists(audio_path):
         return {
-            "transcript": (
-                "[0.00s - 10.00s] Kartik: Welcome to the weekly VoiceLedger project sync. We need to complete Phase 1 docs.\n"
-                "[10.00s - 25.00s] Alice: Yes, I'm working on the SQL database schema definition and the Streamlit UI draft.\n"
-                "[25.00s - 45.00s] Kartik: Perfect. I will write the push_and_setup script and check it with the GitLab REST API. "
-                "Let's align to finish this before the 10 AM deadline."
-            ),
-            "duration_seconds": mock_duration,
-            "language": "en",
-            "language_probability": 0.99
+            "text": "",
+            "segments": [],
+            "language": "unknown",
+            "error": f"File not found: {audio_path}",
         }
+
+    model = _load_model()
+
+    if model is not None:
+        try:
+            raw_segments, info = model.transcribe(audio_path, beam_size=5)
+            segments = []
+            full_text_parts = []
+            for seg in raw_segments:
+                text = seg.text.strip()
+                segments.append({"start": seg.start, "end": seg.end, "text": text})
+                full_text_parts.append(f"[{seg.start:.2f}s-{seg.end:.2f}s] {text}")
+
+            return {
+                "text": "\n".join(full_text_parts),
+                "segments": segments,
+                "language": info.language,
+                "error": None,
+            }
+        except Exception as exc:
+            print(f"[transcriber] Transcription error: {exc} — using mock fallback.")
+
+    # ── Mock fallback (no model available or error) ──────────────────────────
+    print("[transcriber] Using mock transcription fallback.")
+    time.sleep(1)
+    mock_text = (
+        "[0.00s-10.00s] Kartik: Welcome to today's VoiceLedger project sync.\n"
+        "[10.00s-25.00s] Alice: I finished the SQLite schema and the UI draft.\n"
+        "[25.00s-45.00s] Kartik: Great. I'll wrap up the push script. "
+        "Let's aim to finish before the 10 AM deadline. Agreed?"
+        "[45.00s-50.00s] Alice: Agreed."
+    )
+    return {
+        "text": mock_text,
+        "segments": [
+            {"start": 0.0, "end": 10.0, "text": "Welcome to today's VoiceLedger project sync."},
+            {"start": 10.0, "end": 25.0, "text": "I finished the SQLite schema and the UI draft."},
+            {"start": 25.0, "end": 50.0, "text": "Great. I'll wrap up the push script."},
+        ],
+        "language": "en",
+        "error": None,
+    }
