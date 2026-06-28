@@ -24,7 +24,7 @@ default:
   image: python:3.11
   before_script:
     - pip install uv --quiet
-    - uv venv .venv
+    - uv venv .venv --clear
     - uv sync --all-extras
 
 # ── Check 1: Black code formatting ─────────────────────────────────────────────
