@@ -128,15 +128,14 @@ Every processed audio file produces a record conforming to this schema:
 
 ## Running Locally
 
-> ⚠️ **Phase 2** — Full setup instructions will be added here after the core pipeline is implemented.
-
-### Prerequisites (to be detailed in Phase 2)
+### Prerequisites
 
 - Python 3.11+
 - [`uv`](https://github.com/astral-sh/uv) installed
 - ~3–5 GB disk space for models
+- Git
 
-### Quick Start (placeholder)
+### Setup
 
 ```bash
 # 1. Clone the repository
@@ -146,8 +145,8 @@ cd voiceledger
 # 2. Install dependencies via uv
 uv sync
 
-# 3. Download the Phi-3 Mini GGUF model (one-time, ~2.3 GB)
-# Instructions in Phase 2
+# 3. Download AI models (one-time, ~2.3 GB)
+uv run python download_models.py
 
 # 4. Run the app
 uv run streamlit run app.py
@@ -155,9 +154,15 @@ uv run streamlit run app.py
 
 > 💡 Once running, VoiceLedger works fully **offline** — disable Wi-Fi and it still works.
 
+### Running Tests
+
+```bash
+uv run pytest tests/ -v
+```
+
 ### Streamlit Cloud Deployment Note
 
-When deployed to Streamlit Cloud (for Phase 2 submission URL compliance), the local models are unavailable. The app will detect this and display a graceful **"Offline Mode Only"** message, explaining that the full experience requires a local installation.
+When deployed to Streamlit Cloud, the local models are unavailable. The app will detect this and display a graceful **"Offline Mode Only"** message, explaining that the full experience requires a local installation.
 
 ---
 
