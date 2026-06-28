@@ -166,9 +166,9 @@ if page == "🆕 New Meeting":
                 st.audio(audio_bytes)
         else:
             try:
-                from st_audiorec import st_audiorec  # type: ignore[import]
+                from audio_recorder_streamlit import audio_recorder  # type: ignore[import]
 
-                wav_data = st_audiorec()
+                wav_data = audio_recorder()
                 if wav_data is not None:
                     audio_bytes = wav_data
                     filename = "mic_recording.wav"

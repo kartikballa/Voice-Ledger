@@ -3,6 +3,7 @@
 > **Record it. Structure it. Own it.**
 > Offline-first meeting intelligence powered by local AI.
 
+[![Pipeline Status](https://code.swecha.org/kartik.balla/vocab_ledger/badges/main/pipeline.svg)](https://code.swecha.org/kartik.balla/vocab_ledger/-/pipelines)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Offline First](https://img.shields.io/badge/offline-first-green.svg)](https://offlinefirst.org/)
