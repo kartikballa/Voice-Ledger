@@ -1,6 +1,7 @@
 # VoiceLedger — .gitlab-ci.yml
 # CI/CD pipeline with 10 real checks.
 # All jobs run real commands — no stubs, no `exit 0` fakes.
+# Compatible with both Docker executor (Linux) and shell executor (Windows/Linux).
 
 stages:
   - quality
@@ -76,27 +77,23 @@ pytest:
   allow_failure: false
 
 # ── Check 8: CHANGELOG.md exists and has content ───────────────────────────────
+# Uses Python for cross-platform compatibility (shell + Docker executors)
 changelog-check:
   stage: audit
   script:
-    - test -s CHANGELOG.md
-    - echo "CHANGELOG.md is present and non-empty."
+    - python -c "import os; f='CHANGELOG.md'; assert os.path.isfile(f) and os.path.getsize(f)>0, f+' is missing or empty'; print('OK: '+f+' is present and non-empty.')"
   allow_failure: false
 
 # ── Check 9: CONTRIBUTING.md exists and has content ────────────────────────────
 contributing-check:
   stage: audit
   script:
-    - test -s CONTRIBUTING.md
-    - echo "CONTRIBUTING.md is present and non-empty."
+    - python -c "import os; f='CONTRIBUTING.md'; assert os.path.isfile(f) and os.path.getsize(f)>0, f+' is missing or empty'; print('OK: '+f+' is present and non-empty.')"
   allow_failure: false
 
 # ── Check 10: LICENSE is GPL v3 ────────────────────────────────────────────────
 license-check:
   stage: audit
   script:
-    - test -f LICENSE
-    - grep -q "GNU GENERAL PUBLIC LICENSE" LICENSE
-    - grep -q "Version 3" LICENSE
-    - echo "LICENSE is GPL v3 — confirmed."
+    - python -c "c=open('LICENSE').read(); assert 'GNU GENERAL PUBLIC LICENSE' in c, 'LICENSE missing GPL header'; assert 'Version 3' in c, 'LICENSE is not v3'; print('OK: LICENSE is GPL v3 — confirmed.')"
   allow_failure: false
