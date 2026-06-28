@@ -1,3 +1,10 @@
+# VoiceLedger — schema.py
+# Copyright (C) 2026 Kartik Balla
+# GNU General Public License v3 — see LICENSE for details.
+"""
+schema.py — Canonical JSON schema definition and validator for VoiceLedger meeting records.
+"""
+
 import json
 
 # Define the exact schema as requested by the user and SPEC.md
@@ -125,3 +132,23 @@ def validate_schema(data):
         return False
         
     return True
+
+
+# Alias for convenience — app.py imports validate_meeting
+validate_meeting = validate_schema
+
+
+def default_meeting() -> dict:
+    """Return a dict with all required fields set to safe defaults."""
+    return {
+        "meeting_id": "",
+        "timestamp": "",
+        "duration_seconds": 0,
+        "audio_filename": "",
+        "transcript": "",
+        "summary": "",
+        "speakers": [],
+        "action_items": [],
+        "decisions": [],
+        "tags": [],
+    }

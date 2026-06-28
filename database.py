@@ -1,9 +1,20 @@
+# VoiceLedger — database.py
+# Copyright (C) 2026 Kartik Balla
+# GNU General Public License v3 — see LICENSE for details.
+"""
+database.py — SQLite persistence layer for VoiceLedger.
+
+All meeting data is stored in a local SQLite database (voiceledger.db).
+JSON list fields are serialised as JSON strings in the meetings table.
+The search_meetings() function uses SQL LIKE for simple full-text search.
+"""
+
+import json
 import os
 import sqlite3
-import json
-from typing import Dict, Any, List
+from typing import Any, Dict, List
 
-DB_PATH = "voiceledger.db"
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "voiceledger.db")
 
 def get_connection():
     """
@@ -207,6 +218,14 @@ def search_meetings(query: str = "") -> List[Dict[str, Any]]:
         meeting["speakers"] = [x["speaker_name"] for x in c2.fetchall()]
         
         meetings.append(meeting)
-        
+
     conn.close()
     return meetings
+
+
+def get_all_meetings() -> List[Dict[str, Any]]:
+    """
+    Return all meetings ordered by timestamp descending.
+    Equivalent to search_meetings() with an empty query.
+    """
+    return search_meetings("")
