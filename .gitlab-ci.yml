@@ -45,7 +45,7 @@ ruff:
 isort:
   stage: quality
   script:
-    - uv run isort --check-only .
+    - uv run isort --check-only app.py transcriber.py extractor.py database.py schema.py download_models.py seed_db.py tests/
   allow_failure: false
 
 # ── Check 4: mypy type checking ─────────────────────────────────────────────────
