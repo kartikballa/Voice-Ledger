@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Models (GGUF and other models should be local, not pushed)
+*.gguf
+models/
+whisper-models/
+
+# Database
+*.db
+*.sqlite
+
+# Audio uploads & test recordings
+data/
+*.wav
+*.mp3
+*.m4a
+*.ogg
+
+# OS
+.DS_Store
+Thumbs.db
