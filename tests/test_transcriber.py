@@ -12,8 +12,6 @@ import sys
 import tempfile
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 # Ensure project root is on path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -48,7 +46,9 @@ class TestTranscribeAudio:
 
             with patch("transcriber.WhisperModel", return_value=mock_model, create=True):
                 # Force the import path used inside transcriber
-                with patch.dict("sys.modules", {"faster_whisper": MagicMock(WhisperModel=mock_model)}):
+                with patch.dict(
+                    "sys.modules", {"faster_whisper": MagicMock(WhisperModel=mock_model)}
+                ):
                     transcriber._model = mock_model
                     result = transcriber.transcribe_audio(tmp_path)
 

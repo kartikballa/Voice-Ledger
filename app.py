@@ -225,7 +225,13 @@ if page == "🆕 New Meeting":
 
         if transcript:
             with st.expander("📄 View Transcript"):
-                st.text_area("Transcript", transcript, height=180, disabled=True, label_visibility="collapsed")
+                st.text_area(
+                    "Transcript",
+                    transcript,
+                    height=180,
+                    disabled=True,
+                    label_visibility="collapsed",
+                )
 
         if extracted:
             st.json(extracted)

@@ -13,9 +13,7 @@ import json
 import os
 from typing import Any
 
-MODEL_PATH = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "models", "phi3-mini-q4.gguf"
-)
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "phi3-mini-q4.gguf")
 
 # Module-level cached Llama instance
 _llm: Any = None
@@ -70,8 +68,7 @@ def load_model() -> Any:
 
     if not os.path.exists(MODEL_PATH):
         raise FileNotFoundError(
-            f"Phi-3 model not found at '{MODEL_PATH}'.\n"
-            "Run:  uv run python download_models.py"
+            f"Phi-3 model not found at '{MODEL_PATH}'.\n" "Run:  uv run python download_models.py"
         )
 
     from llama_cpp import Llama  # type: ignore[import]

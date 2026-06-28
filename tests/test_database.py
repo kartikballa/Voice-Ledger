@@ -28,9 +28,7 @@ SAMPLE_MEETING: dict = {
     "transcript": "Kartik: Let's test the database layer thoroughly.",
     "summary": "A quick database test meeting.",
     "speakers": ["Kartik", "Alice"],
-    "action_items": [
-        {"owner": "Kartik", "task": "Write database tests", "due": "today"}
-    ],
+    "action_items": [{"owner": "Kartik", "task": "Write database tests", "due": "today"}],
     "decisions": ["Use pytest for all tests"],
     "tags": ["testing", "database"],
 }
@@ -62,9 +60,7 @@ class TestInitDb:
 
         expected = {"meetings", "speakers", "action_items", "decisions", "tags"}
         with sqlite3.connect(tmp_db) as conn:
-            cursor = conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
+            cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
             existing = {row[0] for row in cursor.fetchall()}
         assert expected.issubset(existing), f"Missing tables: {expected - existing}"
 

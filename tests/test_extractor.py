@@ -28,9 +28,7 @@ VALID_LLM_RESPONSE = json.dumps(
     {
         "summary": "The team agreed on SQLite for storage and set a submission deadline.",
         "speakers": ["Kartik", "Alice"],
-        "action_items": [
-            {"owner": "Alice", "task": "Finish the UI", "due": "tomorrow"}
-        ],
+        "action_items": [{"owner": "Alice", "task": "Finish the UI", "due": "tomorrow"}],
         "decisions": ["Use SQLite for storage", "Submit before lunch"],
         "tags": ["sqlite", "ui", "deadline"],
     }
@@ -45,9 +43,7 @@ class TestExtractStructure:
         extractor._llm = None
 
         mock_llm_instance = MagicMock()
-        mock_llm_instance.return_value = {
-            "choices": [{"text": VALID_LLM_RESPONSE}]
-        }
+        mock_llm_instance.return_value = {"choices": [{"text": VALID_LLM_RESPONSE}]}
 
         with patch("os.path.exists", return_value=True):
             with patch.object(extractor, "load_model", return_value=mock_llm_instance):

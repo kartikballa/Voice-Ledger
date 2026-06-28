@@ -10,7 +10,6 @@ where real AI inference is unavailable.
 Run with:  uv run python seed_db.py
 """
 
-import json
 import os
 import uuid
 from datetime import datetime, timedelta
@@ -42,7 +41,11 @@ SAMPLE_MEETINGS = [
         "speakers": ["Kartik", "Alice"],
         "action_items": [
             {"owner": "Alice", "task": "Implement SQLite schema and database.py", "due": "noon"},
-            {"owner": "Kartik", "task": "Build Streamlit UI — upload and past meetings pages", "due": "noon"},
+            {
+                "owner": "Kartik",
+                "task": "Build Streamlit UI — upload and past meetings pages",
+                "due": "noon",
+            },
             {"owner": "Alice", "task": "Write pytest tests with mocked LLM/Whisper", "due": "noon"},
         ],
         "decisions": [
@@ -74,9 +77,21 @@ SAMPLE_MEETINGS = [
         ),
         "speakers": ["Kartik", "Alice"],
         "action_items": [
-            {"owner": "Kartik", "task": "Change 'safety check' to 'safety scan' in .gitlab-ci.yml", "due": "today"},
-            {"owner": "Kartik", "task": "Add --ignore-missing-imports to mypy CI job", "due": "today"},
-            {"owner": "Kartik", "task": "Add isort profile=black to pyproject.toml", "due": "today"},
+            {
+                "owner": "Kartik",
+                "task": "Change 'safety check' to 'safety scan' in .gitlab-ci.yml",
+                "due": "today",
+            },
+            {
+                "owner": "Kartik",
+                "task": "Add --ignore-missing-imports to mypy CI job",
+                "due": "today",
+            },
+            {
+                "owner": "Kartik",
+                "task": "Add isort profile=black to pyproject.toml",
+                "due": "today",
+            },
         ],
         "decisions": [
             "Use 'safety scan' CLI syntax (safety v3+).",
@@ -108,7 +123,11 @@ SAMPLE_MEETINGS = [
         "speakers": ["Kartik", "Alice"],
         "action_items": [
             {"owner": "Kartik", "task": "Tag commit as v0.1.0 and push to GitLab", "due": "3 PM"},
-            {"owner": "Kartik", "task": "Submit hackathon entry with GitLab URL and live demo link", "due": "3 PM"},
+            {
+                "owner": "Kartik",
+                "task": "Submit hackathon entry with GitLab URL and live demo link",
+                "due": "3 PM",
+            },
         ],
         "decisions": [
             "VoiceLedger v0.1.0 is ready for submission.",
@@ -128,5 +147,7 @@ if __name__ == "__main__":
         status = "✅" if ok else "❌"
         print(f"  {status} Inserted meeting {i}: {meeting['audio_filename']}")
     print()
-    print(f"Database seeded at: {os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voiceledger.db')}")
+    print(
+        f"Database seeded at: {os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voiceledger.db')}"
+    )
     print("You can now run: uv run streamlit run app.py")
