@@ -221,7 +221,7 @@ if page == "🆕 New Meeting":
         st.subheader("2 · Structured Output")
 
         transcript = st.session_state.get("transcript")
-        extracted = st.session_state.get("extracted")
+        extracted = st.session_state.get("extracted") or {}
 
         if transcript:
             with st.expander("📄 View Transcript"):
