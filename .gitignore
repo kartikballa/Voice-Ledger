@@ -34,21 +34,28 @@ env/
 *.swp
 *.swo
 
-# Models (GGUF and other models should be local, not pushed)
+# AI Models — never commit GGUF or binary model weights
 *.gguf
-models/
-whisper-models/
+*.bin
+models/*
+!models/.gitkeep
 
-# Database
+# Database — ignore all except the seeded demo db
 *.db
 *.sqlite
+!voiceledger.db
 
-# Audio uploads & test recordings
-data/
+# Audio files — never commit recordings
+samples/*
+!samples/README.md
 *.wav
 *.mp3
 *.m4a
 *.ogg
+
+# Environment / secrets
+.env
+.env.*
 
 # OS
 .DS_Store

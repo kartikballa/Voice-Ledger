@@ -9,14 +9,52 @@ authors = [
     { name = "Kartik Balla", email = "kartik.balla@example.com" }
 ]
 dependencies = [
-    "streamlit>=1.30.0",
-    "faster-whisper>=1.0.0",
-    "llama-cpp-python>=0.2.55",
-    "pydub>=0.25.1",
-    "soundfile>=0.12.1",
-    "st-audiorec>=0.0.4",
+    "streamlit>=1.35",
+    "faster-whisper>=1.0",
+    "llama-cpp-python>=0.2.80",
+    "pydub>=0.25",
+    "soundfile>=0.12",
+    "st-audiorec>=0.1",
+    "huggingface-hub>=0.23",
+]
+
+[project.optional-dependencies]
+dev = [
+    "black>=24.3.0",
+    "ruff>=0.3.0",
+    "isort>=5.13.2",
+    "mypy>=1.9.0",
+    "bandit>=1.7.8",
+    "safety>=3.2.0",
+    "pytest>=8.1.1",
+    "pre-commit>=3.7.0",
 ]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
