@@ -1,0 +1,22 @@
+[project]
+name = "voiceledger"
+version = "0.1.0"
+description = "Offline-first, CPU-optimized meeting intelligence powered by local AI."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "GNU GPL v3" }
+authors = [
+    { name = "Kartik Balla", email = "kartik.balla@example.com" }
+]
+dependencies = [
+    "streamlit>=1.30.0",
+    "faster-whisper>=1.0.0",
+    "llama-cpp-python>=0.2.55",
+    "pydub>=0.25.1",
+    "soundfile>=0.12.1",
+    "st-audiorec>=0.0.4",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
