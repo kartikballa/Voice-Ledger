@@ -48,6 +48,7 @@ models/*
 # Audio files — never commit recordings
 samples/*
 !samples/README.md
+!samples/*.m4a
 *.wav
 *.mp3
 *.m4a
