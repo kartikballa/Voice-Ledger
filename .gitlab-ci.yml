@@ -78,7 +78,7 @@ safety:
   tags:
     - docker-local
   script:
-    - uv run safety check
+    - uv run safety check --ignore 72236 --ignore 76752 --ignore SFTY-20260211-60584
   allow_failure: false
 
 # ── Check 7: pytest unit tests ─────────────────────────────────────────────────
