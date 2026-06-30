@@ -14,6 +14,16 @@
 
 ## Quick Start for Judges
 
+> **⚠️ Cloud Preview vs. Full Offline App**
+>
+> The live Streamlit Cloud URL (Phase 2 requirement) is **strictly a Frontend Preview / UI Audit tool** — it lets reviewers inspect the interface, layout, and user flow. It does **not** run AI inference.
+>
+> **Why?** Streamlit Cloud's build containers lack the C++ toolchains (CMake, GCC, etc.) needed to compile `llama-cpp-python` from source, and their shared CPU resources are insufficient for running a 2.3 GB local LLM. So the cloud deployment deliberately runs a lightweight fallback mode with those heavy AI dependencies disabled.
+>
+> **The real VoiceLedger** — the core, fully offline-first AI pipeline (`faster-whisper` transcription + Phi-3 LLM structured extraction via `llama-cpp-python`) — is engineered to run **100% locally on a standard laptop CPU**, completely disconnected from the internet after a one-time model download. Follow the local install steps below to experience it in full.
+>
+> [Jump to local setup](#step-by-step-setup) · [Learn about the offline architecture](#deployment--offline-behavior)
+
 ### What does it do?
 
 Meetings, lectures, and voice memos are full of useful information — but the moment the audio ends, most of it is forgotten. VoiceLedger lets you upload any audio recording and get back a structured, written record: a summary, who said what, action items, and decisions. Everything runs **entirely on your own computer** with no internet, no cloud services, and no GPU required.
@@ -263,15 +273,15 @@ uv run pytest tests/ -v
 
 ## Deployment & Offline Behavior
 
-VoiceLedger is deployed at: [live Streamlit Cloud URL — set by Kartik in GitLab Environments]
+VoiceLedger is deployed at: **[live Streamlit Cloud URL — set by Kartik in GitLab Environments]** *(Frontend Preview / UI Audit only)*
 
-**Why the cloud version doesn't run AI inference:**
+**Why the cloud version runs a fallback mode:**
 
-This hosted deployment exists to satisfy the Phase 2 "live URL" requirement and let reviewers preview the interface and architecture. It does not run local AI inference, because the core models (faster-whisper + a 2.3 GB quantized Phi-3 GGUF) are designed to run entirely on a user's own machine, not on shared cloud infrastructure — that's the entire point of an offline-first, CPU-first application.
+This hosted deployment exists to satisfy the Phase 2 "live URL" requirement and let reviewers preview the interface, layout, and user flow. However, it deliberately disables the heavy AI dependencies (`llama-cpp-python`, `faster-whisper`, `pydub`, `soundfile`) and runs a lightweight fallback. This is because Streamlit Cloud's ephemeral build containers lack the C/C++ compilers (CMake, GCC, etc.) needed to compile `llama-cpp-python` from source, and its shared CPU resources are insufficient for running a quantized 2.3 GB local LLM at any reasonable speed. The `requirements.txt` file used for deployment therefore contains only `streamlit` and `audio-recorder-streamlit`, skipping all native-code packages entirely.
 
 **How "offline" is actually satisfied:**
 
-Per the hackathon's own guidance, PWA-style in-browser offline caching is "encouraged" but not required. Given the size of the language model (~2.3 GB), browser-based caching is impractical. Instead, VoiceLedger satisfies the offline-first requirement the way it's designed to be used: installed and run locally, where after a one-time model download, the entire pipeline — transcription, structured extraction, and storage — works with zero network connectivity. This is demonstrated in the local demo with Wi-Fi disabled.
+VoiceLedger is an **offline-first native application**, not a PWA. The entire AI pipeline — transcription (`faster-whisper`, CPU-optimized ONNX/CTranslate2), LLM extraction (`llama-cpp-python` + Phi-3 GGUF Q4_K_M), and database persistence (SQLite) — runs 100% on the user's local machine. After a one-time model download (~4.5 GB total), inference works with **zero network connectivity** (Wi-Fi disabled, ethernet unplugged). This is demonstrated in the local demo above. Browser-based PWA caching is impractical at this model scale (~2.3 GB for the LLM alone), but the installed-native approach satisfies the offline-first mandate more completely, as all data stays on-device and no browser sandbox constraints apply.
 
 **To experience full offline functionality:**
 
