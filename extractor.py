@@ -19,10 +19,11 @@ MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", 
 _llm: Any = None
 
 _EXTRACTION_PROMPT_TEMPLATE = """\
+<|system|>
 You are a meeting analysis assistant. Given the following meeting transcript,
 extract structured information and respond ONLY with a valid JSON object.
-Do not include any explanation or text outside the JSON.
-
+Do not include any explanation or text outside the JSON.<|end|>
+<|user|>
 Transcript:
 {transcript}
 
@@ -33,13 +34,16 @@ Respond with this exact JSON structure:
   "action_items": [{{"owner": "name", "task": "description", "due": "date or null"}}],
   "decisions": ["list of decisions made"],
   "tags": ["list of topic tags"]
-}}"""
+}}<|end|>
+<|assistant|>"""
 
 _RETRY_PROMPT_TEMPLATE = """\
-Extract only a JSON summary from this meeting transcript. Reply with ONLY valid JSON.
-
+<|system|>
+You are a meeting analysis assistant. Extract only a JSON summary from this meeting transcript. Reply with ONLY valid JSON.<|end|>
+<|user|>
 Transcript:
-{transcript}
+{transcript}<|end|>
+<|assistant|>
 
 JSON:
 {{"summary": "..."}}"""
@@ -86,7 +90,7 @@ def load_model() -> Any:
 def _call_llm(prompt: str) -> str:
     """Call the LLM and return raw text output."""
     llm = load_model()
-    response = llm(prompt, max_tokens=1024, temperature=0.1, stop=["</s>"])
+    response = llm(prompt, max_tokens=1024, temperature=0.1, stop=["<|endoftext|>"])
     return response["choices"][0]["text"].strip()
 
 
@@ -94,8 +98,13 @@ def _parse_json_from_text(text: str) -> dict:
     """
     Try to parse JSON from raw LLM text.
     Strips markdown code fences if present.
-    Raises json.JSONDecodeError on failure.
+    Falls back to extracting the first JSON object via brace matching.
+    Raises json.JSONDecodeError if no valid JSON is found.
     """
+    text = text.strip()
+    if not text:
+        raise json.JSONDecodeError("Empty text", "", 0)
+
     # Strip markdown fences
     if "```" in text:
         parts = text.split("```")
@@ -104,7 +113,31 @@ def _parse_json_from_text(text: str) -> dict:
             if stripped.startswith("{"):
                 text = stripped
                 break
-    return json.loads(text)
+
+    # Direct parse attempt
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+
+    # Find the first '{' and try to extract via brace depth matching
+    start = text.find("{")
+    if start < 0:
+        raise json.JSONDecodeError("No JSON object found in text", text, 0)
+    depth = 0
+    end = start
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                end = i + 1
+                break
+    if depth != 0:
+        raise json.JSONDecodeError("Unmatched braces in text", text, start)
+    candidate = text[start:end]
+    return json.loads(candidate)
 
 
 def extract_structure(transcript: str) -> dict:
