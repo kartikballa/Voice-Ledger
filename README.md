@@ -97,7 +97,7 @@ After a few seconds, a browser tab will open automatically at `http://localhost:
 ### How to test it
 
 1. In the app, you'll see a file upload area and microphone controls.
-2. **Upload a file:** Use the `samples/` folder inside the project — try `samples/meeting_sample.wav` if it exists, or any `.mp3`/`.wav`/`.m4a` file you have.
+2. **Upload a file:** Use the `samples/` folder inside the project — try `samples/meeting_sample.m4a`, or any `.mp3`/`.wav`/`.m4a` file you have.
 3. **Or record live:** Click the microphone button, allow browser access, and record a short message.
 4. Click **Process** (or the equivalent button in the UI).
 5. The app will show a progress bar while transcribing and extracting. This takes about 30–60 seconds for a 1-minute audio clip.
