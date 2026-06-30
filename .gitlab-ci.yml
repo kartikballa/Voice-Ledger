@@ -78,7 +78,7 @@ safety:
   tags:
     - docker-local
   script:
-    - uv run pip install "setuptools<70"
+    - uv pip install "setuptools<70"
     - uv run safety check
   allow_failure: false
 
