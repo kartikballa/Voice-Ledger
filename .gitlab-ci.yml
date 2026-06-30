@@ -22,6 +22,8 @@ cache:
 
 default:
   image: python:3.11
+  tags:
+    - docker-local
   before_script:
     - pip install uv --quiet
     - uv venv .venv --clear
