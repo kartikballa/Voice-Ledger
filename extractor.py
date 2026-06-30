@@ -27,7 +27,7 @@ Do not include any explanation or text outside the JSON.<|end|>
 Transcript:
 {transcript}
 
-Respond with this exact JSON structure:
+Respond with this exact JSON structure (valid JSON only, no trailing commas):
 {{
   "summary": "2-3 sentence summary",
   "speakers": ["list of speaker names or Speaker 1, Speaker 2 if unknown"],
@@ -39,14 +39,11 @@ Respond with this exact JSON structure:
 
 _RETRY_PROMPT_TEMPLATE = """\
 <|system|>
-You are a meeting analysis assistant. Extract only a JSON summary from this meeting transcript. Reply with ONLY valid JSON.<|end|>
+You are a meeting analysis assistant. Extract structured info from the transcript as valid JSON only.<|end|>
 <|user|>
-Transcript:
 {transcript}<|end|>
 <|assistant|>
-
-JSON:
-{{"summary": "..."}}"""
+{{"summary": "...", "speakers": [], "action_items": [], "decisions": [], "tags": []}}"""
 
 _EMPTY_STRUCTURE: dict = {
     "summary": "",
@@ -94,11 +91,39 @@ def _call_llm(prompt: str) -> str:
     return response["choices"][0]["text"].strip()
 
 
+def _repair_malformed_json(text: str) -> str:
+    """
+    Attempt to repair common LLM JSON generation errors:
+    - Stray words before array elements: `ran "Deploy on Cloud"` → `"Deploy on Cloud"`
+    - Missing separator or stray tokens between array elements
+    """
+    import re
+    lines = text.split("\n")
+    cleaned: list[str] = []
+    VALID_STARTS = ('"', "{", "}", "[", "]", "true", "false", "null", ",")
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            cleaned.append(line)
+            continue
+        indent = line[: len(line) - len(line.lstrip())]
+        if stripped.startswith(VALID_STARTS) or stripped[0].isdigit() or stripped.startswith("-"):
+            cleaned.append(line)
+        else:
+            match = re.search(r'("[^"]*")\s*[,]?\s*', stripped)
+            if match:
+                cleaned.append(indent + match.group(1))
+            else:
+                cleaned.append(line)
+    return "\n".join(cleaned)
+
+
 def _parse_json_from_text(text: str) -> dict:
     """
     Try to parse JSON from raw LLM text.
     Strips markdown code fences if present.
     Falls back to extracting the first JSON object via brace matching.
+    Attempts basic JSON repair for common LLM errors.
     Raises json.JSONDecodeError if no valid JSON is found.
     """
     text = text.strip()
@@ -137,7 +162,16 @@ def _parse_json_from_text(text: str) -> dict:
     if depth != 0:
         raise json.JSONDecodeError("Unmatched braces in text", text, start)
     candidate = text[start:end]
-    return json.loads(candidate)
+
+    # Try parsing the extracted candidate
+    try:
+        return json.loads(candidate)
+    except json.JSONDecodeError:
+        pass
+
+    # Attempt basic repair and retry
+    repaired = _repair_malformed_json(candidate)
+    return json.loads(repaired)
 
 
 def extract_structure(transcript: str) -> dict:
@@ -178,8 +212,28 @@ def extract_structure(transcript: str) -> dict:
         raw = _call_llm(retry_prompt)
         partial = _parse_json_from_text(raw)
         result = dict(_EMPTY_STRUCTURE)
-        result["extraction_failed"] = True
-        result["summary"] = partial.get("summary", "")
+        result["extraction_failed"] = False
+        for key in ("summary", "speakers", "action_items", "decisions", "tags"):
+            val = partial.get(key)
+            if val:
+                result[key] = val
+        if not result.get("summary"):
+            summary = (
+                partial.get("meeting_summary")
+                or partial.get("extracted_summary")
+                or ""
+            )
+            if isinstance(summary, dict):
+                summary = summary.get("decision", summary.get("meeting_conclusion", str(summary)))
+            if not summary and result.get("decisions"):
+                decs = [d if isinstance(d, str) else str(d) for d in result["decisions"]]
+                summary = "Decisions: " + "; ".join(decs)
+            elif not summary and result.get("action_items"):
+                summary = "Action items were discussed and assigned."
+            if isinstance(summary, str):
+                result["summary"] = summary
+            else:
+                result["summary"] = str(summary)
         return result
     except Exception as exc:
         print(f"[extractor] Retry also failed: {exc} — returning empty structure.")
