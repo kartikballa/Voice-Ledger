@@ -98,6 +98,7 @@ def _repair_malformed_json(text: str) -> str:
     - Missing separator or stray tokens between array elements
     """
     import re
+
     lines = text.split("\n")
     cleaned: list[str] = []
     VALID_STARTS = ('"', "{", "}", "[", "]", "true", "false", "null", ",")
@@ -218,11 +219,7 @@ def extract_structure(transcript: str) -> dict:
             if val:
                 result[key] = val
         if not result.get("summary"):
-            summary = (
-                partial.get("meeting_summary")
-                or partial.get("extracted_summary")
-                or ""
-            )
+            summary = partial.get("meeting_summary") or partial.get("extracted_summary") or ""
             if isinstance(summary, dict):
                 summary = summary.get("decision", summary.get("meeting_conclusion", str(summary)))
             if not summary and result.get("decisions"):
