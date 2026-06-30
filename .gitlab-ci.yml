@@ -22,8 +22,6 @@ cache:
 
 default:
   image: python:3.11
-  tags:
-    - docker-local
   before_script:
     - pip install uv --quiet
     - uv venv .venv --clear
@@ -32,6 +30,8 @@ default:
 # ── Check 1: Black code formatting ─────────────────────────────────────────────
 black:
   stage: quality
+  tags:
+    - docker-local
   script:
     - uv run black --check .
   allow_failure: false
@@ -39,6 +39,8 @@ black:
 # ── Check 2: Ruff linting ───────────────────────────────────────────────────────
 ruff:
   stage: quality
+  tags:
+    - docker-local
   script:
     - uv run ruff check .
   allow_failure: false
@@ -46,6 +48,8 @@ ruff:
 # ── Check 3: isort import sorting ──────────────────────────────────────────────
 isort:
   stage: quality
+  tags:
+    - docker-local
   script:
     - uv run isort --check-only app.py transcriber.py extractor.py database.py schema.py download_models.py seed_db.py tests/
   allow_failure: false
@@ -53,6 +57,8 @@ isort:
 # ── Check 4: mypy type checking ─────────────────────────────────────────────────
 mypy:
   stage: quality
+  tags:
+    - docker-local
   script:
     - uv run mypy --ignore-missing-imports app.py transcriber.py extractor.py database.py schema.py
   allow_failure: false
@@ -60,6 +66,8 @@ mypy:
 # ── Check 5: Bandit security scan ──────────────────────────────────────────────
 bandit:
   stage: security
+  tags:
+    - docker-local
   script:
     - uv run bandit -r . -x .cache,.venv,./tests,./models,./samples
   allow_failure: false
@@ -67,6 +75,8 @@ bandit:
 # ── Check 6: Safety dependency vulnerability scan ──────────────────────────────
 safety:
   stage: security
+  tags:
+    - docker-local
   script:
     - uv run safety check
   allow_failure: false
@@ -74,6 +84,8 @@ safety:
 # ── Check 7: pytest unit tests ─────────────────────────────────────────────────
 pytest:
   stage: test
+  tags:
+    - docker-local
   script:
     - uv run pytest tests/ -v --tb=short
   allow_failure: false
@@ -81,6 +93,8 @@ pytest:
 # ── Check 8: CHANGELOG.md exists and has content ───────────────────────────────
 changelog-check:
   stage: audit
+  tags:
+    - docker-local
   script:
     - test -s CHANGELOG.md
   allow_failure: false
@@ -88,6 +102,8 @@ changelog-check:
 # ── Check 9: CONTRIBUTING.md exists and has content ────────────────────────────
 contributing-check:
   stage: audit
+  tags:
+    - docker-local
   script:
     - test -s CONTRIBUTING.md
   allow_failure: false
@@ -95,6 +111,8 @@ contributing-check:
 # ── Check 10: LICENSE is GPL v3 ────────────────────────────────────────────────
 license-check:
   stage: audit
+  tags:
+    - docker-local
   script:
     - test -f LICENSE
     - grep -q "GNU GENERAL PUBLIC LICENSE" LICENSE
