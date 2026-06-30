@@ -261,9 +261,21 @@ uv run streamlit run app.py
 uv run pytest tests/ -v
 ```
 
-### Streamlit Cloud Deployment Note
+## Deployment & Offline Behavior
 
-When deployed to Streamlit Cloud, the local models are unavailable. The app will detect this and display a graceful **"Offline Mode Only"** message, explaining that the full experience requires a local installation.
+VoiceLedger is deployed at: [live Streamlit Cloud URL — set by Kartik in GitLab Environments]
+
+**Why the cloud version doesn't run AI inference:**
+
+This hosted deployment exists to satisfy the Phase 2 "live URL" requirement and let reviewers preview the interface and architecture. It does not run local AI inference, because the core models (faster-whisper + a 2.3 GB quantized Phi-3 GGUF) are designed to run entirely on a user's own machine, not on shared cloud infrastructure — that's the entire point of an offline-first, CPU-first application.
+
+**How "offline" is actually satisfied:**
+
+Per the hackathon's own guidance, PWA-style in-browser offline caching is "encouraged" but not required. Given the size of the language model (~2.3 GB), browser-based caching is impractical. Instead, VoiceLedger satisfies the offline-first requirement the way it's designed to be used: installed and run locally, where after a one-time model download, the entire pipeline — transcription, structured extraction, and storage — works with zero network connectivity. This is demonstrated in the local demo with Wi-Fi disabled.
+
+**To experience full offline functionality:**
+
+Follow the [Running Locally](#running-locally) instructions above. Once models are downloaded, disconnect from the internet entirely and the app will continue to function normally.
 
 ---
 
