@@ -19,12 +19,18 @@ from datetime import datetime
 import streamlit as st
 
 from database import get_all_meetings, init_db, save_meeting, search_meetings
-from extractor import extract_structure
 from schema import validate_meeting
-from transcriber import get_audio_duration, transcribe_audio
 
-# ── Cloud detection ───────────────────────────────────────────────────────────
-IS_CLOUD = os.environ.get("STREAMLIT_SHARING_MODE") is not None
+# ── AI module imports (conditional — not available on Streamlit Cloud) ─────────
+try:
+    from extractor import extract_structure
+    from transcriber import get_audio_duration, transcribe_audio
+    LOCAL_AI_AVAILABLE = True
+except ImportError:
+    LOCAL_AI_AVAILABLE = False
+
+# ── Cloud / local detection ───────────────────────────────────────────────────
+IS_CLOUD = os.environ.get("STREAMLIT_SHARING_MODE") is not None or not LOCAL_AI_AVAILABLE
 
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -114,7 +120,12 @@ page = st.sidebar.radio(
 
 st.sidebar.divider()
 st.sidebar.caption("💡 Wi-Fi can be OFF during local inference.")
-st.sidebar.caption(f"Mode: {'☁️ Cloud Preview' if IS_CLOUD else '🖥️ Local (Full AI)'}")
+if IS_CLOUD:
+    st.sidebar.caption("☁️ Cloud Preview (AI unavailable)")
+elif LOCAL_AI_AVAILABLE:
+    st.sidebar.caption("🖥️ Local (Full AI)")
+else:
+    st.sidebar.caption("🖥️ Local (AI deps missing — run uv sync)")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
