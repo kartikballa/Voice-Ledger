@@ -273,7 +273,7 @@ uv run pytest tests/ -v
 
 ## Deployment & Offline Behavior
 
-VoiceLedger is deployed at: **[live Streamlit Cloud URL — set by Kartik in GitLab Environments]** *(Frontend Preview / UI Audit only)*
+VoiceLedger is deployed at: **[https://voice-ledger-8sskwqyx9ngz3s3blnqyre.streamlit.app/](https://voice-ledger-8sskwqyx9ngz3s3blnqyre.streamlit.app/)** *(Frontend Preview / UI Audit only)*
 
 **Why the cloud version runs a fallback mode:**
 
