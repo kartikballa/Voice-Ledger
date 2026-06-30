@@ -69,7 +69,7 @@ bandit:
   tags:
     - docker-local
   script:
-    - uv run bandit -r . -x .cache,.venv,./tests,./models,./samples
+    - uv run bandit -r . -x ./.cache,./.venv,./tests,./models,./samples
   allow_failure: false
 
 # ── Check 6: Safety dependency vulnerability scan ──────────────────────────────
@@ -78,6 +78,7 @@ safety:
   tags:
     - docker-local
   script:
+    - uv run pip install "setuptools<70"
     - uv run safety check
   allow_failure: false
 
