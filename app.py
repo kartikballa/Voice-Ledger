@@ -25,6 +25,7 @@ from schema import validate_meeting
 try:
     from extractor import extract_structure
     from transcriber import get_audio_duration, transcribe_audio
+
     LOCAL_AI_AVAILABLE = True
 except ImportError:
     LOCAL_AI_AVAILABLE = False
