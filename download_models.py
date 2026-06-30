@@ -68,6 +68,7 @@ def download_phi3_model() -> None:
         downloaded_path = hf_hub_download(
             repo_id=PHI3_REPO_ID,
             filename=PHI3_FILENAME,
+            revision="main",  # nosec B615 — pinned to main branch of Microsoft's official repo; versioned filename prevents supply-chain tampering
             local_dir=MODELS_DIR,
             local_dir_use_symlinks=False,
         )

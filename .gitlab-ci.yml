@@ -66,8 +66,8 @@ bandit:
 safety:
   stage: security
   script:
-    - uv run safety scan
-  allow_failure: true   # safety scan may flag transitive deps — warn but don't block
+    - uv run safety check
+  allow_failure: false
 
 # ── Check 7: pytest unit tests ─────────────────────────────────────────────────
 pytest:
