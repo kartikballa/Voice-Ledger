@@ -12,6 +12,107 @@
 
 ---
 
+## Quick Start for Judges
+
+### What does it do?
+
+Meetings, lectures, and voice memos are full of useful information — but the moment the audio ends, most of it is forgotten. VoiceLedger lets you upload any audio recording and get back a structured, written record: a summary, who said what, action items, and decisions. Everything runs **entirely on your own computer** with no internet, no cloud services, and no GPU required.
+
+### How it works (in plain steps)
+
+1. You upload an audio file (or record straight from your microphone).
+2. VoiceLedger transcribes the speech into text using a local AI model.
+3. A second AI model reads the transcript and pulls out the key points: summary, speakers, action items, and decisions.
+4. All of this is saved into a local database file on your computer so you can browse it later.
+5. That's it — no signup, no cloud, no upload to a third party.
+
+### Prerequisites (check these first)
+
+| Item | How to check | How to install if missing |
+|------|-------------|--------------------------|
+| **Python 3.11 or higher** | Open a terminal and run `python --version` | Download from [python.org](https://python.org) |
+| **uv** (fast package manager) | Run `uv --version` | Run `pip install uv`, or see [astral.sh/uv](https://astral.sh/uv) |
+| **Git** | Run `git --version` | Download from [git-scm.com](https://git-scm.com) |
+| **~5 GB free disk space** | — | The models need about 4.5 GB |
+
+> If a command gives `"command not found"`, you don't have it installed yet.
+
+### Step-by-step setup
+
+**Step 1 — Open a terminal**
+
+On Windows, open **PowerShell**. On macOS, open **Terminal**. On Linux, open your terminal emulator.
+
+**Step 2 — Go to where you want the project**
+
+```bash
+cd ~/Desktop
+```
+(This places it on your Desktop — change the path if you prefer another folder.)
+
+**Step 3 — Clone the repository**
+
+```bash
+git clone https://code.swecha.org/kartik.balla/vocab_ledger.git
+cd vocab_ledger
+```
+
+**Step 4 — Install dependencies**
+
+```bash
+uv sync
+```
+This downloads and installs all the Python libraries VoiceLedger needs. It may take 1–2 minutes the first time.
+
+**Step 5 — Download the AI models (one time only)**
+
+```bash
+uv run python download_models.py
+```
+
+- This downloads two AI models (total ~4.5 GB).
+- **You need internet for this step.** After it finishes, you can disconnect from the internet and VoiceLedger will still work.
+- It takes roughly 2–5 minutes depending on your connection speed.
+- A progress bar shows each download.
+- If the terminal looks stuck, wait — the models are large.
+
+**Step 6 — Run the app**
+
+```bash
+uv run streamlit run app.py
+```
+
+After a few seconds, a browser tab will open automatically at `http://localhost:8501`. You should see the VoiceLedger interface.
+
+### How to test it
+
+1. In the app, you'll see a file upload area and microphone controls.
+2. **Upload a file:** Use the `samples/` folder inside the project — try `samples/meeting_sample.wav` if it exists, or any `.mp3`/`.wav`/`.m4a` file you have.
+3. **Or record live:** Click the microphone button, allow browser access, and record a short message.
+4. Click **Process** (or the equivalent button in the UI).
+5. The app will show a progress bar while transcribing and extracting. This takes about 30–60 seconds for a 1-minute audio clip.
+6. When it finishes, you'll see the transcript, summary, speakers, action items, and decisions on screen.
+
+### How to prove it's offline-first
+
+1. Complete **Step 5** (download models) above.
+2. Turn off your Wi-Fi / disconnect from the internet.
+3. Run the app again: `uv run streamlit run app.py`
+4. Upload a file and process it — everything works without any internet connection.
+
+### Common problems
+
+| What you see | What's wrong | How to fix |
+|-------------|--------------|-----------|
+| `command not found: uv` | uv is not installed | Run `pip install uv` |
+| `Python 3.10` or lower | Python version too old | Install Python 3.11+ from python.org |
+| `Model file not found` | Models haven't been downloaded yet | Run `uv run python download_models.py` and wait for it to finish |
+| `port 8501 already in use` | Another Streamlit is still running | Close the old browser tab and press `Ctrl+C` in the old terminal, then run the command again |
+| App opens but transcription is very slow | CPU-only mode on a low-power machine | This is expected — the AI models are optimized for CPU but a 10-minute file may take 5–10 minutes to transcribe |
+| `No module named ...` | `uv sync` didn't finish properly | Run `uv sync` again |
+
+---
+
 ## What is VoiceLedger?
 
 Meetings produce decisions, action items, and context — but most of that disappears the moment the call ends. VoiceLedger solves this by turning any audio recording (meetings, lectures, voice memos) into a **structured, searchable, local-first database record** — with zero cloud dependency and zero data leaving your device.
